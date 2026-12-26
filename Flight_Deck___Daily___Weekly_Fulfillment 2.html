@@ -1,0 +1,2056 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Flight Deck" />
+  <meta name="theme-color" content="#090d16" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%23090d16'/%3E%3Ccircle cx='64' cy='64' r='42' fill='none' stroke='%231e293b' stroke-width='10'/%3E%3Ccircle cx='64' cy='64' r='42' fill='none' stroke='%2338bdf8' stroke-width='10' stroke-dasharray='200 70' stroke-linecap='round'/%3E%3Cpolygon points='82,46 68,72 46,82 56,56' fill='%2338bdf8'/%3E%3C/svg%3E" />
+  <link id="appleTouchIcon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23090d16'/%3E%3Ccircle cx='90' cy='90' r='56' fill='none' stroke='%231e293b' stroke-width='14'/%3E%3Ccircle cx='90' cy='90' r='56' fill='none' stroke='%2338bdf8' stroke-width='14' stroke-dasharray='265 90' stroke-linecap='round'/%3E%3Cpolygon points='116,64 96,102 64,116 78,78' fill='%2338bdf8'/%3E%3C/svg%3E" />
+  <title>Flight Deck — Daily & Weekly Fulfillment</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090d16;
+      --card: #121a2b;
+      --card2: #0f1626;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --sky: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --violet: #a78bfa;
+      --rose: #fb7185;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    button, input, select, textarea { font-family: inherit; }
+    button { cursor: pointer; border: none; background: none; color: inherit; }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes popCheck {
+      0% { transform: scale(0.82); }
+      55% { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+    @keyframes glowPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.35); }
+      50% { box-shadow: 0 0 18px 2px rgba(245, 158, 11, 0.25); }
+    }
+    .view-enter { animation: fadeSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    .app-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(9, 13, 22, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand-icon {
+      width: 30px; height: 30px; border-radius: 9px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(16, 185, 129, 0.14));
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: var(--sky);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand h1 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
+    .subdate { margin: 2px 0 0; font-size: 11px; color: var(--muted); }
+    .day-nav { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .icon-btn {
+      width: 32px; height: 32px; border-radius: 9px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      color: #cbd5e1;
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+    .today-btn {
+      height: 32px; padding: 0 10px; border-radius: 9px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      color: #7dd3fc; font-size: 12px; font-weight: 700;
+      transition: transform 0.12s ease;
+    }
+    .today-btn:active { transform: scale(0.95); }
+    .today-btn.highlight { background: rgba(56, 189, 248, 0.22); border-color: rgba(56, 189, 248, 0.5); }
+
+    main { padding: 14px 16px; display: flex; flex-direction: column; gap: 13px; }
+    .card {
+      background: linear-gradient(180deg, rgba(22, 31, 50, 0.95) 0%, rgba(15, 22, 37, 0.98) 100%);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 15px;
+    }
+
+    /* Cockpit Gauge */
+    .cockpit-row { display: flex; align-items: center; gap: 15px; }
+    .ring-wrap { position: relative; width: 112px; height: 112px; flex-shrink: 0; }
+    .ring-wrap svg { width: 112px; height: 112px; transform: rotate(-90deg); filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.12)); }
+    .ring-arc { transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.35s ease; }
+    .ring-center {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .ring-pct { font-size: 24px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+    .ring-sub { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-top: 3px; }
+    .pillar-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+    .status-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .status-title { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .status-count { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .mini-bar-row { display: flex; align-items: center; gap: 8px; }
+    .mini-label { font-size: 11px; color: var(--muted); width: 58px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mini-track { flex: 1; height: 6px; border-radius: 99px; background: #1e293b; overflow: hidden; }
+    .mini-fill { height: 100%; border-radius: 99px; transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+    .mini-num { font-size: 10px; font-weight: 600; color: var(--muted); width: 26px; text-align: right; }
+
+    .mode-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      margin-top: 14px; padding-top: 13px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    .mode-btn {
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 10px 10px; border-radius: 12px;
+      font-size: 12px; font-weight: 700;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      color: #cbd5e1;
+      transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+    .mode-btn:active { transform: scale(0.95); }
+    .mode-btn.mvd-on { background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.55); color: #fde68a; }
+    .mode-btn.gym-on { background: rgba(16, 185, 129, 0.18); border-color: rgba(16, 185, 129, 0.55); color: #a7f3d0; }
+
+    /* Compact 1-Row 5-Prayer Strip */
+    .prayer-card {
+      background: linear-gradient(180deg, rgba(30, 27, 20, 0.55) 0%, rgba(15, 22, 37, 0.96) 100%);
+      border: 1px solid rgba(245, 158, 11, 0.22);
+      border-radius: 18px;
+      padding: 11px 12px;
+    }
+    .prayer-card.all-done {
+      border-color: rgba(245, 158, 11, 0.6);
+      animation: glowPulse 2.4s ease-in-out infinite;
+    }
+    .prayer-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; }
+    .prayer-pill {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; padding: 8px 4px; border-radius: 11px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      color: #cbd5e1; font-size: 11px; font-weight: 700;
+      transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+    .prayer-pill:active { transform: scale(0.92); }
+    .prayer-pill.done {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: rgba(245, 158, 11, 0.65);
+      color: #fde68a;
+      animation: popCheck 0.24s ease;
+    }
+
+    /* Main Win Pin & Carryover Banner */
+    .carry-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 13px; border-radius: 14px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      font-size: 12px; color: #bae6fd;
+    }
+    .main-win-card {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.1) 0%, rgba(15, 22, 37, 0.96) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 16px;
+      padding: 10px 12px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .main-win-input {
+      flex: 1; min-width: 0; background: transparent; border: none; outline: none;
+      color: #f8fafc; font-size: 13px; font-weight: 600;
+    }
+    .main-win-input::placeholder { color: #64748b; font-weight: 500; }
+    .main-win-card.done .main-win-input { text-decoration: line-through; color: #94a3b8; }
+
+    /* Focus Sprint Timer */
+    .timer-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 13px; border-radius: 14px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .timer-digits { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; color: #6ee7b7; }
+
+    /* Quick Add & Toolbars */
+    .quick-add-form { display: flex; gap: 7px; }
+    .quick-add-input {
+      flex: 1; padding: 10px 13px; border-radius: 13px;
+      background: #0d1424; border: 1px solid rgba(148, 163, 184, 0.2);
+      color: #f8fafc; font-size: 13px; outline: none;
+    }
+    .quick-add-input:focus { border-color: var(--sky); }
+    .quick-add-btn {
+      padding: 0 14px; border-radius: 13px;
+      background: var(--sky); color: #082f49;
+      font-size: 13px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; gap: 4px;
+      flex-shrink: 0;
+    }
+    .quick-add-btn:active { transform: scale(0.95); }
+
+    .toolbar-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .seg-wrap {
+      display: inline-flex; padding: 3px; border-radius: 11px;
+      background: #0d1424; border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .seg-btn {
+      padding: 5px 10px; border-radius: 8px;
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .seg-btn.active { background: #1e293b; color: #fff; }
+    .chip-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 7px 10px; border-radius: 10px;
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      color: #cbd5e1; font-size: 11px; font-weight: 700;
+      transition: transform 0.12s ease;
+    }
+    .chip-btn:active { transform: scale(0.95); }
+    .chip-btn.on { background: rgba(167, 139, 250, 0.2); border-color: rgba(167, 139, 250, 0.5); color: #ddd6fe; }
+    .chip-btn.sky-on { background: rgba(56, 189, 248, 0.18); border-color: rgba(56, 189, 248, 0.5); color: #bae6fd; }
+
+    .pills-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+    .pills-row::-webkit-scrollbar { display: none; }
+    .pill {
+      flex-shrink: 0; padding: 6px 12px; border-radius: 99px;
+      font-size: 12px; font-weight: 600;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      color: var(--muted);
+    }
+    .pill.active { background: #fff; color: #090d16; border-color: #fff; }
+
+    /* Tasks & Counters */
+    .section-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 0; }
+    .section-title {
+      display: flex; align-items: center; gap: 7px;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.06em;
+      text-transform: uppercase; color: #cbd5e1;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .task-list { display: flex; flex-direction: column; gap: 8px; }
+    .task-card {
+      background: linear-gradient(180deg, rgba(22, 31, 50, 0.92) 0%, rgba(15, 22, 37, 0.97) 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 13px;
+      display: flex; align-items: center; gap: 11px;
+      transition: opacity 0.25s ease, transform 0.18s ease, border-color 0.2s ease;
+    }
+    .task-card.done { opacity: 0.58; border-color: rgba(16, 185, 129, 0.2); }
+    .check-box {
+      width: 28px; height: 28px; border-radius: 9px;
+      border: 2px solid #475569; background: rgba(15, 23, 42, 0.7);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .check-box:active { transform: scale(0.88); }
+    .check-box.checked { background: var(--emerald); border-color: #34d399; color: #022c22; animation: popCheck 0.24s ease; }
+    .task-body { flex: 1; min-width: 0; cursor: pointer; }
+    .task-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .task-name { font-size: 14px; font-weight: 600; color: #f1f5f9; }
+    .task-card.done .task-name { text-decoration: line-through; color: var(--muted); }
+    .task-note { font-size: 11px; color: var(--muted); margin: 3px 0 0; line-height: 1.35; }
+    .counter-track { width: 100%; height: 5px; border-radius: 99px; background: #1e293b; overflow: hidden; margin-top: 6px; }
+    .counter-fill { height: 100%; border-radius: 99px; background: var(--emerald); transition: width 0.3s ease; }
+    .counter-controls { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .step-btn {
+      height: 30px; min-width: 30px; padding: 0 8px; border-radius: 9px;
+      background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #6ee7b7; font-size: 12px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .step-btn:active { transform: scale(0.92); }
+    .step-btn.minus { background: #1e293b; border-color: #334155; color: #94a3b8; }
+
+    .tag { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px; }
+    .tag-gym { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+    .tag-rest { background: rgba(100, 116, 139, 0.25); color: #cbd5e1; }
+    .tag-once { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+    .pts { font-size: 11px; font-weight: 700; color: var(--dim); flex-shrink: 0; }
+    .edit-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .mini-icon-btn {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: #1e293b; color: #cbd5e1;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .mini-icon-btn.star-on { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .mini-icon-btn.danger { background: rgba(244, 63, 94, 0.16); color: #fda4af; }
+    .move-col { display: flex; flex-direction: column; gap: 3px; flex-shrink: 0; }
+    .move-btn {
+      width: 24px; height: 22px; border-radius: 6px;
+      background: #1e293b; color: #cbd5e1;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .edit-banner {
+      padding: 8px 12px; border-radius: 12px;
+      background: rgba(167, 139, 250, 0.12);
+      border: 1px solid rgba(167, 139, 250, 0.3);
+      font-size: 11px; color: #ddd6fe;
+    }
+
+    /* Day Vibe Check-In */
+    .vibe-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    .vibe-btn {
+      padding: 9px 6px; border-radius: 12px;
+      background: #0d1424; border: 1px solid rgba(148, 163, 184, 0.16);
+      font-size: 12px; font-weight: 700; color: var(--muted);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .vibe-btn:active { transform: scale(0.95); }
+    .vibe-btn.v-great { background: rgba(16, 185, 129, 0.2); border-color: rgba(16, 185, 129, 0.55); color: #a7f3d0; }
+    .vibe-btn.v-solid { background: rgba(56, 189, 248, 0.2); border-color: rgba(56, 189, 248, 0.55); color: #bae6fd; }
+    .vibe-btn.v-rough { background: rgba(251, 113, 133, 0.2); border-color: rgba(251, 113, 133, 0.55); color: #fecdd3; }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: rgba(10, 15, 26, 0.95);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+    }
+    .nav-inner { max-width: 480px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    .nav-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; padding: 6px 4px; border-radius: 12px;
+      font-size: 11px; font-weight: 600; color: var(--muted);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .nav-btn.active { color: var(--sky); background: rgba(56, 189, 248, 0.12); }
+
+    /* Weekly & Heatmap */
+    .week-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 12px; }
+    .day-col {
+      display: flex; flex-direction: column; align-items: center;
+      padding: 6px 4px; border-radius: 12px;
+      background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    .day-col.today { background: rgba(30, 41, 59, 0.9); border-color: #64748b; }
+    .day-col.selected { background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.55); }
+    .bar-well {
+      width: 100%; height: 54px; margin: 6px 0 4px;
+      border-radius: 7px; background: #090d16;
+      display: flex; align-items: flex-end; padding: 2px;
+    }
+    .bar-col { width: 100%; border-radius: 5px; transition: height 0.35s ease; }
+    .stat-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat-box {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: 14px; padding: 12px 8px; text-align: center;
+    }
+    .stat-val { font-size: 20px; font-weight: 800; }
+    .stat-lbl { font-size: 10px; font-weight: 600; color: var(--muted); margin-top: 2px; }
+    .heat-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; margin-top: 12px; }
+    .heat-tile {
+      position: relative;
+      aspect-ratio: 1 / 1; border-radius: 11px;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      background: #0f172a; color: #64748b;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 600;
+    }
+    .heat-tile.l1 { background: rgba(56, 189, 248, 0.22); border-color: rgba(56, 189, 248, 0.45); color: #bae6fd; }
+    .heat-tile.l2 { background: rgba(245, 158, 11, 0.32); border-color: rgba(245, 158, 11, 0.55); color: #fde68a; }
+    .heat-tile.l3 { background: rgba(16, 185, 129, 0.45); border-color: rgba(16, 185, 129, 0.65); color: #d1fae5; }
+    .heat-tile.l4 { background: #10b981; border-color: #34d399; color: #022c22; font-weight: 800; }
+    .heat-tile.is-today { box-shadow: 0 0 0 2px #090d16, 0 0 0 4px #38bdf8; }
+    .vibe-dot { position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; }
+
+    /* Inputs, Buttons & Modals */
+    .btn-primary {
+      flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 11px 14px; border-radius: 13px;
+      background: var(--sky); color: #082f49;
+      font-size: 13px; font-weight: 800;
+    }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-secondary {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 12px; border-radius: 12px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: #e2e8f0; font-size: 12px; font-weight: 700;
+    }
+    .input, .select, .textarea {
+      width: 100%; padding: 10px 12px; border-radius: 12px;
+      background: #0b1120; border: 1px solid #334155;
+      color: #f8fafc; font-size: 14px; outline: none;
+    }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--sky); }
+    .label { display: block; font-size: 12px; font-weight: 700; color: #cbd5e1; margin-bottom: 5px; }
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(3, 6, 14, 0.8);
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    @media (min-width: 520px) { .modal-bg { align-items: center; padding: 16px; } }
+    .modal-sheet {
+      width: 100%; max-width: 480px;
+      background: #111827; border: 1px solid #334155;
+      border-radius: 24px 24px 0 0;
+      padding: 20px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+      max-height: 90vh; overflow-y: auto;
+      animation: fadeSlideUp 0.2s ease;
+    }
+    @media (min-width: 520px) { .modal-sheet { border-radius: 20px; } }
+    .hidden { display: none !important; }
+    .toast {
+      position: fixed; left: 50%; transform: translateX(-50%);
+      bottom: calc(86px + env(safe-area-inset-bottom, 0px)); z-index: 70;
+      background: #0f172a; border: 1px solid #334155;
+      border-radius: 99px; padding: 9px 16px;
+      font-size: 12px; font-weight: 600; color: #fff;
+      display: flex; align-items: center; gap: 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55);
+      white-space: nowrap;
+    }
+    .toast-act { color: var(--sky); font-weight: 800; }
+    .day-btn-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .day-pill {
+      padding: 8px 0; border-radius: 10px; font-size: 12px; font-weight: 700;
+      background: #0f172a; border: 1px solid #334155; color: var(--muted);
+    }
+    .day-pill.on { background: rgba(16, 185, 129, 0.22); border-color: rgba(16, 185, 129, 0.65); color: #a7f3d0; }
+    .day-pill.sky-on { background: rgba(56, 189, 248, 0.22); border-color: rgba(56, 189, 248, 0.65); color: #bae6fd; }
+    details summary { list-style: none; cursor: pointer; }
+    details summary::-webkit-details-marker { display: none; }
+    #confettiCanvas { position: fixed; inset: 0; pointer-events: none; z-index: 80; }
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div style="min-width:0">
+        <div class="brand">
+          <span class="brand-icon" id="brandIcon"></span>
+          <h1>Flight Deck</h1>
+        </div>
+        <p class="subdate" id="headerDateLabel"></p>
+      </div>
+      <div class="day-nav">
+        <button id="btnDayPrev" class="icon-btn" type="button" aria-label="Previous day"></button>
+        <button id="btnJumpToday" class="today-btn" type="button">Today</button>
+        <button id="btnDayNext" class="icon-btn" type="button" aria-label="Next day"></button>
+      </div>
+    </header>
+
+    <main id="mainContent" class="view-enter"></main>
+
+    <nav class="bottom-nav">
+      <div class="nav-inner">
+        <button data-tab="today" class="nav-btn" type="button"><span data-icon="gauge"></span><span>Today</span></button>
+        <button data-tab="weekly" class="nav-btn" type="button"><span data-icon="calendar"></span><span>Week</span></button>
+        <button data-tab="momentum" class="nav-btn" type="button"><span data-icon="flame"></span><span>30-Day</span></button>
+        <button data-tab="settings" class="nav-btn" type="button"><span data-icon="sliders"></span><span>Setup</span></button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Item Editor Modal -->
+  <div id="itemModal" class="modal-bg hidden">
+    <div class="modal-sheet">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <h2 id="itemModalTitle" style="margin:0;font-size:16px;font-weight:800">Add Item</h2>
+        <button id="btnCloseItemModal" type="button" class="icon-btn" aria-label="Close"></button>
+      </div>
+      <form id="itemForm" style="display:flex;flex-direction:column;gap:11px">
+        <input type="hidden" id="editItemId" />
+        <div>
+          <label class="label" for="inputItemTitle">Task / Habit Name</label>
+          <input id="inputItemTitle" class="input" type="text" required placeholder="e.g., Maghrib Prayer, Protein Shake, ATPL Review..." />
+        </div>
+        <div>
+          <label class="label" for="inputItemNote">Short Note / Cue (optional)</label>
+          <input id="inputItemNote" class="input" type="text" placeholder="e.g., 15 min on MVD, skip Oreo on rest days..." />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div>
+            <label class="label" for="inputItemPillar">Pillar</label>
+            <select id="inputItemPillar" class="select"></select>
+          </div>
+          <div>
+            <label class="label" for="inputItemPhase">Flow Phase</label>
+            <select id="inputItemPhase" class="select">
+              <option value="wake">After Waking</option>
+              <option value="day" selected>Active Day</option>
+              <option value="night">Before Sleep</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div>
+            <label class="label" for="inputItemType">Tracking Style</label>
+            <select id="inputItemType" class="select">
+              <option value="check">Checkbox (Done / Not Done)</option>
+              <option value="counter">Progress Counter (Partial Credit)</option>
+            </select>
+          </div>
+          <div>
+            <label class="label" for="inputItemWeight">Impact Weight</label>
+            <select id="inputItemWeight" class="select">
+              <option value="5">Light (5 pts)</option>
+              <option value="10" selected>Standard (10 pts)</option>
+              <option value="15">High (15 pts)</option>
+              <option value="20">Major Win (20 pts)</option>
+            </select>
+          </div>
+        </div>
+        <div id="counterFieldsWrap" class="hidden" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:10px;border-radius:12px;background:#0b1120;border:1px solid #334155">
+          <div>
+            <label class="label" for="inputCounterTarget">Target</label>
+            <input id="inputCounterTarget" class="input" type="number" min="1" value="100" />
+          </div>
+          <div>
+            <label class="label" for="inputCounterStep">Tap Step</label>
+            <input id="inputCounterStep" class="input" type="number" min="1" value="25" />
+          </div>
+          <div>
+            <label class="label" for="inputCounterUnit">Unit</label>
+            <input id="inputCounterUnit" class="input" type="text" value="g" placeholder="g, ml, min" />
+          </div>
+        </div>
+        <div>
+          <label class="label" for="inputItemSchedule">When does this appear?</label>
+          <select id="inputItemSchedule" class="select">
+            <option value="daily">Every Day</option>
+            <option value="gym">Gym Days Only</option>
+            <option value="rest">Rest Days Only</option>
+            <option value="days">Specific Days (Sat–Fri)</option>
+            <option value="once">One-Off (This Day Only)</option>
+          </select>
+        </div>
+        <div id="specificDaysWrap" class="hidden">
+          <span class="label">Pick Days (Week starts Saturday)</span>
+          <div id="specificDaysButtons" class="day-btn-grid"></div>
+        </div>
+        <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.28);cursor:pointer">
+          <div>
+            <div style="font-size:12px;font-weight:800;color:#fcd34d">★ Minimum Viable Day (MVD) Core</div>
+            <div style="font-size:11px;color:#94a3b8;margin-top:2px">Counts toward 100% when Low-Energy Mode is ON.</div>
+          </div>
+          <input id="inputItemMvd" type="checkbox" style="width:20px;height:20px;accent-color:#f59e0b" />
+        </label>
+        <div style="display:flex;gap:8px;padding-top:4px">
+          <button id="btnDeleteModalItem" type="button" class="hidden" style="padding:11px 14px;border-radius:12px;background:rgba(244,63,94,0.16);border:1px solid rgba(244,63,94,0.35);color:#fda4af;font-size:13px;font-weight:700">Delete</button>
+          <button type="submit" class="btn-primary">Save Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Weekly Reset Modal -->
+  <div id="resetModal" class="modal-bg hidden">
+    <div class="modal-sheet">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <h2 style="margin:0;font-size:16px;font-weight:800">Weekly Reset & Rollover</h2>
+        <button id="btnCloseResetModal" type="button" class="icon-btn" aria-label="Close"></button>
+      </div>
+      <div id="resetModalBody" style="display:flex;flex-direction:column;gap:12px"></div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="modal-bg hidden">
+    <div class="modal-sheet" style="max-width:360px;border-radius:20px;margin:auto">
+      <h3 id="confirmTitle" style="margin:0;font-size:16px;font-weight:800">Confirm</h3>
+      <p id="confirmMessage" style="margin:8px 0 18px;font-size:13px;color:#cbd5e1;line-height:1.45"></p>
+      <div style="display:flex;justify-content:flex-end;gap:8px">
+        <button id="btnConfirmCancel" type="button" class="btn-secondary">Cancel</button>
+        <button id="btnConfirmOk" type="button" style="padding:10px 16px;border-radius:12px;background:#f43f5e;color:#fff;font-size:12px;font-weight:800">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden file input for iCloud JSON restore -->
+  <input id="fileImportInput" type="file" accept=".json,application/json" class="hidden" />
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden">
+    <span id="toastText"></span>
+    <button id="toastAction" type="button" class="toast-act hidden"></button>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const ICONS = {
+        compass: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
+        left: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>',
+        right: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>',
+        up: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>',
+        down: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
+        x: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+        check: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+        checkSm: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+        plus: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+        pencil: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
+        trash: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>',
+        star: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+        starFill: '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+        battery: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="16" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/><line x1="6" y1="11" x2="6" y2="13"/></svg>',
+        dumbbell: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11"/><path d="M21 21l-1-1"/><path d="M3 3l1 1"/><path d="M18 22l4-4"/><path d="M2 6l4-4"/><path d="M3 10l7-7"/><path d="M14 21l7-7"/></svg>',
+        coffee: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/></svg>',
+        gauge: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>',
+        calendar: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+        flame: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>',
+        sliders: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>',
+        reset: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>',
+        timer: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6"/></svg>'
+      };
+
+      document.getElementById('brandIcon').innerHTML = ICONS.compass;
+      document.getElementById('btnDayPrev').innerHTML = ICONS.left;
+      document.getElementById('btnDayNext').innerHTML = ICONS.right;
+      document.getElementById('btnCloseItemModal').innerHTML = ICONS.x;
+      document.getElementById('btnCloseResetModal').innerHTML = ICONS.x;
+      document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = ICONS[el.dataset.icon] || ''; });
+
+      // Generate PNG apple-touch-icon dynamically for crisp iOS Home Screen icon
+      try {
+        const ic = document.createElement('canvas');
+        ic.width = 180; ic.height = 180;
+        const ctx = ic.getContext('2d');
+        ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, 180, 180);
+        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 14;
+        ctx.beginPath(); ctx.arc(90, 90, 56, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 14; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(90, 90, 56, -Math.PI / 2, Math.PI * 0.95); ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath(); ctx.moveTo(114, 66); ctx.lineTo(96, 102); ctx.lineTo(66, 114); ctx.lineTo(78, 78); ctx.closePath(); ctx.fill();
+        document.getElementById('appleTouchIcon').href = ic.toDataURL('image/png');
+      } catch (e) {}
+
+      // Subtle Web Audio tactile chime (zero external files)
+      let audioCtx = null;
+      function playChime(type) {
+        if (!state.settings.soundOn) return;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          const now = audioCtx.currentTime;
+          if (type === 'win') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.setValueAtTime(659.25, now + 0.08);
+            osc.frequency.setValueAtTime(783.99, now + 0.16);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+            osc.start(now); osc.stop(now + 0.42);
+          } else {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(type === 'step' ? 580 : 680, now);
+            osc.frequency.exponentialRampToValueAtTime(type === 'step' ? 740 : 920, now + 0.06);
+            gain.gain.setValueAtTime(0.05, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+            osc.start(now); osc.stop(now + 0.1);
+          }
+        } catch (e) {}
+      }
+
+      const STORAGE_KEY = 'flight_deck_fulfillment_v1';
+
+      const SAT_WEEK_DAYS = [
+        { jsDay: 6, short: 'Sat', full: 'Saturday' },
+        { jsDay: 0, short: 'Sun', full: 'Sunday' },
+        { jsDay: 1, short: 'Mon', full: 'Monday' },
+        { jsDay: 2, short: 'Tue', full: 'Tuesday' },
+        { jsDay: 3, short: 'Wed', full: 'Wednesday' },
+        { jsDay: 4, short: 'Thu', full: 'Thursday' },
+        { jsDay: 5, short: 'Fri', full: 'Friday' }
+      ];
+
+      const PILLARS = [
+        { id: 'deen', name: 'Deen & Anchors', short: 'Deen', color: '#f59e0b' },
+        { id: 'health', name: 'Health, Gym & Grooming', short: 'Health', color: '#10b981' },
+        { id: 'career', name: 'Career & Aviation Study', short: 'Career', color: '#38bdf8' },
+        { id: 'life', name: 'Life & Admin', short: 'Life', color: '#a78bfa' },
+        { id: 'recharge', name: 'Recharge & Enjoyment', short: 'Recharge', color: '#fb7185' }
+      ];
+
+      const PHASES = [
+        { id: 'wake', name: 'After Waking', color: '#f59e0b' },
+        { id: 'day', name: 'Active Day', color: '#38bdf8' },
+        { id: 'night', name: 'Before Sleep', color: '#a78bfa' }
+      ];
+
+      function buildDefaultItems() {
+        return [
+          { id: 'p_fajr', title: 'Fajr Prayer', shortLabel: 'Fajr', isPrayer: true, note: 'Anchor the day', pillar: 'deen', phase: 'wake', type: 'check', weight: 10, schedule: 'daily', days: [], mvd: true },
+          { id: 'p_dhuhr', title: 'Dhuhr Prayer', shortLabel: 'Dhuhr', isPrayer: true, note: '', pillar: 'deen', phase: 'day', type: 'check', weight: 10, schedule: 'daily', days: [], mvd: true },
+          { id: 'p_asr', title: 'Asr Prayer', shortLabel: 'Asr', isPrayer: true, note: '', pillar: 'deen', phase: 'day', type: 'check', weight: 10, schedule: 'daily', days: [], mvd: true },
+          { id: 'p_maghrib', title: 'Maghrib Prayer', shortLabel: 'Maghrib', isPrayer: true, note: '', pillar: 'deen', phase: 'day', type: 'check', weight: 10, schedule: 'daily', days: [], mvd: true },
+          { id: 'p_isha', title: 'Isha Prayer', shortLabel: 'Isha', isPrayer: true, note: '', pillar: 'deen', phase: 'night', type: 'check', weight: 10, schedule: 'daily', days: [], mvd: true },
+
+          { id: 'h_teeth_am', title: 'Brush Teeth (After Waking)', note: 'Quick hygiene reset', pillar: 'health', phase: 'wake', type: 'check', weight: 5, schedule: 'daily', days: [], mvd: true },
+          { id: 'h_supps', title: 'Daily Supplements', note: 'Wellman, Omega-3, D3+K2+Selenium, Magnesium Glycinate', pillar: 'health', phase: 'wake', type: 'check', weight: 10, schedule: 'daily', days: [], mvd: true },
+          { id: 'h_shake', title: 'Protein Shake + Creatine', note: 'Gym day: split pre/post w/ Oreo • Rest day: full shake, skip Oreo', pillar: 'health', phase: 'day', type: 'check', weight: 10, schedule: 'daily', days: [], mvd: true },
+          { id: 'h_protein', title: 'Daily Protein Target', note: 'Tap +25g as you eat — partial credit counts', pillar: 'health', phase: 'day', type: 'counter', target: 100, step: 25, unit: 'g', weight: 10, schedule: 'daily', days: [], mvd: false },
+          { id: 'h_water', title: 'Hydration Target', note: 'Tap +500ml per bottle/glass', pillar: 'health', phase: 'day', type: 'counter', target: 2500, step: 500, unit: 'ml', weight: 5, schedule: 'daily', days: [], mvd: false },
+          { id: 'h_gym', title: 'Gym Session (PPL / UL)', note: 'Shows on Gym Days — toggle anytime at top', pillar: 'health', phase: 'day', type: 'check', weight: 20, schedule: 'gym', days: [], mvd: false },
+          { id: 'h_steps', title: 'Rest-Day Movement / Light Walk', note: '15–20 min walk or stretch', pillar: 'health', phase: 'day', type: 'check', weight: 10, schedule: 'rest', days: [], mvd: false },
+          { id: 'h_grooming', title: 'Hair & Beard Quick Check', note: 'Finger detangle / neck clean-up / moisturizer', pillar: 'health', phase: 'wake', type: 'check', weight: 5, schedule: 'days', days: [6, 1, 3, 5], mvd: false },
+          { id: 'h_teeth_pm', title: 'Brush Teeth (Before Sleep)', note: 'Non-negotiable before bed', pillar: 'health', phase: 'night', type: 'check', weight: 5, schedule: 'daily', days: [], mvd: true },
+
+          { id: 'c_study', title: 'Aviation / ATPL Technical Study', note: '30–45 min (15 min counts on Low-Energy Day)', pillar: 'career', phase: 'day', type: 'check', weight: 15, schedule: 'daily', days: [], mvd: true },
+          { id: 'c_compass', title: 'COMPASS / AON / Cut-E Practice', note: '20 min controller + KB/mouse drill', pillar: 'career', phase: 'day', type: 'check', weight: 15, schedule: 'days', days: [6, 0, 2, 4], mvd: false },
+          { id: 'c_portal', title: 'Check EgyptAir Portal & Emails', note: 'Stay on top of exam dates & updates', pillar: 'career', phase: 'day', type: 'check', weight: 5, schedule: 'days', days: [6, 1, 3], mvd: false },
+
+          { id: 'l_room', title: '5-Min Room & Desk Reset', note: 'Clear desk & setup so space feels clean', pillar: 'life', phase: 'night', type: 'check', weight: 10, schedule: 'daily', days: [], mvd: true },
+          { id: 'l_errand', title: '1 Key Errand / Car Charge / Message', note: 'Handle one thing you would normally put off', pillar: 'life', phase: 'day', type: 'check', weight: 10, schedule: 'daily', days: [], mvd: false },
+          { id: 'l_family', title: 'Family Check-in / Quality Time', note: 'Quick chat or sit-down', pillar: 'life', phase: 'day', type: 'check', weight: 10, schedule: 'daily', days: [], mvd: false },
+
+          { id: 'r_gaming', title: 'Guilt-Free Gaming Session', note: 'PS5 / Marvel Rivals / Story game — enjoy it properly', pillar: 'recharge', phase: 'night', type: 'check', weight: 10, schedule: 'daily', days: [], mvd: false },
+          { id: 'r_unwind', title: 'Wind-Down Before Sleep', note: '15 min off doomscrolling, dim lights', pillar: 'recharge', phase: 'night', type: 'check', weight: 5, schedule: 'daily', days: [], mvd: false }
+        ];
+      }
+
+      function buildDefaultWeeklyGoals() {
+        return [
+          { id: 'wg_gym', title: 'Complete 3 Gym Sessions this week', target: 3, progress: 0, done: false, autoTrack: 'gym', pillar: 'health' },
+          { id: 'wg_study', title: 'Log 4+ Aviation / COMPASS study blocks', target: 4, progress: 0, done: false, autoTrack: 'study', pillar: 'career' },
+          { id: 'wg_hair', title: 'Weekly Hair Clarifying Wash & Beard Trim', target: 1, progress: 0, done: false, autoTrack: null, pillar: 'health' },
+          { id: 'wg_car', title: 'Check Car Charge / Tire & Quick Clean', target: 1, progress: 0, done: false, autoTrack: null, pillar: 'life' },
+          { id: 'wg_hangout', title: 'Plan 1 Real Hangout / Outing', target: 1, progress: 0, done: false, autoTrack: null, pillar: 'recharge' }
+        ];
+      }
+
+      function buildDefaultState() {
+        return {
+          settings: {
+            dayResetHour: 5,
+            defaultGymDays: [6, 1, 3],
+            viewMode: 'pillar', // 'pillar' | 'flow'
+            sinkDone: true,
+            soundOn: true
+          },
+          items: buildDefaultItems(),
+          dayLogs: {},
+          weeklyLogs: {},
+          activeTab: 'today',
+          selectedDateKey: null,
+          editMode: false,
+          filterPillar: 'all',
+          dismissedCarryFor: null
+        };
+      }
+
+      function migrateItems(items) {
+        const defaultsById = {};
+        buildDefaultItems().forEach(d => { defaultsById[d.id] = d; });
+        return items.map(it => {
+          const d = defaultsById[it.id];
+          const isPrayer = it.isPrayer || (it.pillar === 'deen' && /^(fajr|dhuhr|asr|maghrib|isha)/i.test(it.title || ''));
+          return {
+            phase: (d && d.phase) || 'day',
+            type: it.type || (d && d.type) || 'check',
+            target: it.target || (d && d.target) || 100,
+            step: it.step || (d && d.step) || 25,
+            unit: it.unit || (d && d.unit) || '',
+            shortLabel: it.shortLabel || (d && d.shortLabel) || (isPrayer ? (it.title || '').split(' ')[0] : ''),
+            isPrayer,
+            ...it
+          };
+        });
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return buildDefaultState();
+          const parsed = JSON.parse(raw);
+          const def = buildDefaultState();
+          return {
+            ...def,
+            ...parsed,
+            settings: { ...def.settings, ...(parsed.settings || {}) },
+            items: Array.isArray(parsed.items) && parsed.items.length ? migrateItems(parsed.items) : def.items,
+            dayLogs: parsed.dayLogs || {},
+            weeklyLogs: parsed.weeklyLogs || {},
+            activeTab: 'today',
+            editMode: false,
+            filterPillar: 'all',
+            dismissedCarryFor: null
+          };
+        } catch (e) {
+          return buildDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            settings: state.settings,
+            items: state.items,
+            dayLogs: state.dayLogs,
+            weeklyLogs: state.weeklyLogs
+          }));
+        } catch (e) {}
+      }
+
+      function getLogicalNowDate(resetHour) { return new Date(Date.now() - resetHour * 3600000); }
+      function formatDateKey(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+      function parseDateKey(key) { const p = key.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2], 12, 0, 0); }
+      function addDaysToKey(key, delta) { const d = parseDateKey(key); d.setDate(d.getDate() + delta); return formatDateKey(d); }
+      function getTodayKey() { return formatDateKey(getLogicalNowDate(state.settings.dayResetHour)); }
+      function getWeekStartKey(dateKey) {
+        const d = parseDateKey(dateKey);
+        d.setDate(d.getDate() - ((d.getDay() + 1) % 7));
+        return formatDateKey(d);
+      }
+      function formatReadableDate(key) { return parseDateKey(key).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
+      function formatHourLabel(h) {
+        if (h === 0) return '12:00 AM';
+        if (h < 12) return h + ':00 AM';
+        if (h === 12) return '12:00 PM';
+        return (h - 12) + ':00 PM';
+      }
+      function escapeHtml(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+      function getPillarById(id) { return PILLARS.find(p => p.id === id) || PILLARS[0]; }
+
+      function ensureDayLog(dateKey) {
+        if (!state.dayLogs[dateKey]) {
+          const jsDay = parseDateKey(dateKey).getDay();
+          state.dayLogs[dateKey] = {
+            completedIds: [],
+            counters: {},
+            isGymDay: state.settings.defaultGymDays.includes(jsDay),
+            isMvdMode: false,
+            oneOffs: [],
+            mainWinText: '',
+            mainWinDone: false,
+            vibe: null,
+            vibeNote: ''
+          };
+        }
+        const l = state.dayLogs[dateKey];
+        if (!l.counters) l.counters = {};
+        if (!Array.isArray(l.completedIds)) l.completedIds = [];
+        if (!Array.isArray(l.oneOffs)) l.oneOffs = [];
+        return l;
+      }
+
+      function ensureWeekLog(weekStartKey) {
+        if (!state.weeklyLogs[weekStartKey]) {
+          state.weeklyLogs[weekStartKey] = {
+            goals: buildDefaultWeeklyGoals().map(g => ({ ...g, id: g.id + '_' + weekStartKey })),
+            reflection: ''
+          };
+        }
+        return state.weeklyLogs[weekStartKey];
+      }
+
+      function getItemsForDay(dateKey) {
+        const log = ensureDayLog(dateKey);
+        const jsDay = parseDateKey(dateKey).getDay();
+        const isGym = Boolean(log.isGymDay);
+        const rec = state.items.filter(item => {
+          if (item.schedule === 'daily') return true;
+          if (item.schedule === 'gym') return isGym;
+          if (item.schedule === 'rest') return !isGym;
+          if (item.schedule === 'days') return Array.isArray(item.days) && item.days.includes(jsDay);
+          return false;
+        });
+        return rec.concat(log.oneOffs || []);
+      }
+
+      function getItemProgressFraction(item, log) {
+        if (!log) return 0;
+        if (item.type === 'counter' && item.target > 0) {
+          const val = Number((log.counters && log.counters[item.id]) || 0);
+          return Math.min(1, Math.max(0, val / item.target));
+        }
+        return (log.completedIds || []).includes(item.id) ? 1 : 0;
+      }
+
+      function isItemComplete(item, log) {
+        return getItemProgressFraction(item, log) >= 1;
+      }
+
+      function computeDayMetrics(dateKey) {
+        const log = state.dayLogs[dateKey];
+        const allItems = getItemsForDay(dateKey);
+        const isMvd = log ? Boolean(log.isMvdMode) : false;
+        const targetItems = isMvd ? allItems.filter(i => i.mvd) : allItems;
+        const effective = targetItems.length ? targetItems : allItems;
+
+        let totalWeight = effective.reduce((s, i) => s + (Number(i.weight) || 10), 0);
+        let earnedWeight = allItems.reduce((s, i) => s + (Number(i.weight) || 10) * getItemProgressFraction(i, log), 0);
+
+        if (log && log.mainWinText && log.mainWinText.trim()) {
+          if (!isMvd) totalWeight += 15;
+          if (log.mainWinDone) earnedWeight += 15;
+        }
+
+        const rawPct = totalWeight > 0 ? Math.round((earnedWeight / totalWeight) * 100) : 0;
+        const cappedPct = Math.min(100, rawPct);
+        const completedCount = allItems.filter(i => isItemComplete(i, log)).length;
+        const anyActivity = completedCount > 0 || earnedWeight > 0;
+        const mvdItems = allItems.filter(i => i.mvd);
+        const mvdDoneCount = mvdItems.filter(i => isItemComplete(i, log)).length;
+
+        const pillarStats = PILLARS.map(p => {
+          const pTarget = effective.filter(i => i.pillar === p.id);
+          const pAll = allItems.filter(i => i.pillar === p.id);
+          const pDone = pAll.filter(i => isItemComplete(i, log)).length;
+          const pFracSum = pAll.reduce((s, i) => s + getItemProgressFraction(i, log), 0);
+          const pTotal = pTarget.length || pAll.length;
+          const pct = pTotal > 0 ? Math.min(100, Math.round((pFracSum / pTotal) * 100)) : 0;
+          return { ...p, done: pDone, total: pTotal, hasAny: pAll.length > 0, pct };
+        });
+
+        return { allItems, isMvd, rawPct, cappedPct, completedCount, anyActivity, totalCount: allItems.length, mvdCount: mvdItems.length, mvdDoneCount, pillarStats };
+      }
+
+      // Offline Confetti Burst
+      function fireConfetti() {
+        const c = document.getElementById('confettiCanvas');
+        const ctx = c.getContext('2d');
+        c.width = window.innerWidth; c.height = window.innerHeight;
+        const colors = ['#38bdf8', '#10b981', '#f59e0b', '#a78bfa', '#fb7185'];
+        const parts = Array.from({ length: 55 }, () => ({
+          x: c.width / 2, y: c.height * 0.62,
+          vx: (Math.random() - 0.5) * 12,
+          vy: -Math.random() * 12 - 4,
+          size: Math.random() * 5 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          life: 65
+        }));
+        function step() {
+          ctx.clearRect(0, 0, c.width, c.height);
+          let alive = false;
+          parts.forEach(p => {
+            if (p.life <= 0) return;
+            alive = true;
+            p.x += p.vx; p.y += p.vy; p.vy += 0.35; p.life--;
+            ctx.globalAlpha = Math.max(0, p.life / 65);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(p.x, p.y, p.size, p.size);
+          });
+          if (alive) requestAnimationFrame(step);
+          else ctx.clearRect(0, 0, c.width, c.height);
+        }
+        requestAnimationFrame(step);
+      }
+
+      // Focus Sprint Timer State
+      let timerState = { open: false, running: false, totalSec: 15 * 60, remainSec: 15 * 60, intervalId: null };
+      function stopTimerInterval() {
+        if (timerState.intervalId) { clearInterval(timerState.intervalId); timerState.intervalId = null; }
+        timerState.running = false;
+      }
+      function formatMMSS(sec) {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      }
+
+      const state = loadState();
+      state.selectedDateKey = getTodayKey();
+      let toastTimer = null, undoCallback = null, confirmCallback = null, lastCelebratedKey = null;
+      let modalSelectedDays = [6, 1, 3];
+
+      function showToast(msg, actionLabel, actionFn) {
+        const el = document.getElementById('toast');
+        document.getElementById('toastText').textContent = msg;
+        const btn = document.getElementById('toastAction');
+        if (actionLabel && actionFn) {
+          btn.textContent = actionLabel; btn.classList.remove('hidden'); undoCallback = actionFn;
+        } else {
+          btn.classList.add('hidden'); undoCallback = null;
+        }
+        el.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 3600);
+      }
+
+      function openConfirm(title, message, onOk) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        confirmCallback = onOk;
+        document.getElementById('confirmModal').classList.remove('hidden');
+      }
+      function closeConfirm() { document.getElementById('confirmModal').classList.add('hidden'); confirmCallback = null; }
+
+      function renderChrome() {
+        const todayKey = getTodayKey();
+        const isToday = state.selectedDateKey === todayKey;
+        document.getElementById('headerDateLabel').textContent = isToday
+          ? formatReadableDate(state.selectedDateKey) + ' • Resets ' + formatHourLabel(state.settings.dayResetHour)
+          : 'Viewing ' + formatReadableDate(state.selectedDateKey);
+
+        const jb = document.getElementById('btnJumpToday');
+        jb.textContent = isToday ? 'Today' : 'Back to Today';
+        jb.classList.toggle('highlight', !isToday);
+
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === state.activeTab));
+      }
+
+      function sortBySinkDone(list, log) {
+        if (!state.settings.sinkDone || state.editMode) return list;
+        return list.slice().sort((a, b) => Number(isItemComplete(a, log)) - Number(isItemComplete(b, log)));
+      }
+
+      function renderTaskCard(item, log) {
+        const isDone = isItemComplete(item, log);
+        const isCounter = item.type === 'counter' && item.target > 0;
+        const curVal = isCounter ? Number((log.counters && log.counters[item.id]) || 0) : 0;
+        const pct = isCounter ? Math.min(100, Math.round((curVal / item.target) * 100)) : (isDone ? 100 : 0);
+
+        const badge = item.schedule === 'gym' ? '<span class="tag tag-gym">Gym</span>'
+          : item.schedule === 'rest' ? '<span class="tag tag-rest">Rest</span>'
+          : item.schedule === 'once' ? '<span class="tag tag-once">Today</span>' : '';
+
+        return `
+          <div class="task-card ${isDone ? 'done' : ''}">
+            ${!state.editMode ? `
+              <button data-toggle-item="${item.id}" type="button" class="check-box ${isDone ? 'checked' : ''}" aria-label="Toggle ${escapeHtml(item.title)}">
+                ${isDone ? ICONS.check : ''}
+              </button>
+            ` : `
+              <div class="move-col">
+                <button data-move-up="${item.id}" type="button" class="move-btn" aria-label="Move up">${ICONS.up}</button>
+                <button data-move-down="${item.id}" type="button" class="move-btn" aria-label="Move down">${ICONS.down}</button>
+              </div>
+            `}
+            <div class="task-body" data-row-tap="${item.id}">
+              <div class="task-top">
+                <span class="task-name">${escapeHtml(item.title)}</span>
+                ${item.mvd ? '<span style="color:#fbbf24;display:inline-flex">' + ICONS.starFill + '</span>' : ''}
+                ${badge}
+              </div>
+              ${isCounter ? `
+                <div style="display:flex;justify-content:space-between;font-size:11px;color:${isDone ? '#6ee7b7' : '#94a3b8'};margin-top:3px;font-weight:600">
+                  <span>${curVal} / ${item.target}${escapeHtml(item.unit || '')}</span>
+                  <span>${pct}%</span>
+                </div>
+                <div class="counter-track"><div class="counter-fill" style="width:${pct}%"></div></div>
+              ` : (item.note ? `<p class="task-note">${escapeHtml(item.note)}</p>` : '')}
+            </div>
+            ${state.editMode ? `
+              <div class="edit-actions">
+                <button data-star-item="${item.id}" type="button" class="mini-icon-btn ${item.mvd ? 'star-on' : ''}">${item.mvd ? ICONS.starFill : ICONS.star}</button>
+                <button data-edit-item="${item.id}" type="button" class="mini-icon-btn" style="color:#7dd3fc">${ICONS.pencil}</button>
+                <button data-delete-item="${item.id}" type="button" class="mini-icon-btn danger">${ICONS.trash}</button>
+              </div>
+            ` : (isCounter ? `
+              <div class="counter-controls">
+                ${curVal > 0 ? `<button data-step-item="${item.id}" data-step-dir="-1" type="button" class="step-btn minus">−</button>` : ''}
+                <button data-step-item="${item.id}" data-step-dir="1" type="button" class="step-btn">+${item.step || 1}${escapeHtml(item.unit || '')}</button>
+              </div>
+            ` : `<span class="pts">+${item.weight}</span>`)}
+          </div>
+        `;
+      }
+
+      function renderTodayView() {
+        const dateKey = state.selectedDateKey;
+        const todayKey = getTodayKey();
+        const log = ensureDayLog(dateKey);
+        const m = computeDayMetrics(dateKey);
+
+        // Check yesterday's unfinished one-offs (only when viewing Today)
+        let carryBannerHtml = '';
+        if (dateKey === todayKey && state.dismissedCarryFor !== todayKey) {
+          const yKey = addDaysToKey(todayKey, -1);
+          const yLog = state.dayLogs[yKey];
+          if (yLog && Array.isArray(yLog.oneOffs)) {
+            const unfinishedY = yLog.oneOffs.filter(o => !isItemComplete(o, yLog));
+            if (unfinishedY.length) {
+              carryBannerHtml = `
+                <div class="carry-banner">
+                  <span><strong>${unfinishedY.length}</strong> unfinished task${unfinishedY.length > 1 ? 's' : ''} from yesterday</span>
+                  <div style="display:flex;gap:6px;flex-shrink:0">
+                    <button id="btnCarryYesterday" type="button" style="padding:5px 10px;border-radius:8px;background:#38bdf8;color:#082f49;font-size:11px;font-weight:800">Move to Today</button>
+                    <button id="btnDismissCarry" type="button" style="padding:5px 7px;border-radius:8px;background:rgba(15,23,42,0.7);color:#94a3b8;font-size:11px;font-weight:700">✕</button>
+                  </div>
+                </div>
+              `;
+            }
+          }
+        }
+
+        // Ring math
+        const r = 46, circ = 2 * Math.PI * r;
+        const offset = circ - (m.cappedPct / 100) * circ;
+        let ringColor = '#475569', status = 'Ready for Takeoff';
+        if (m.rawPct >= 100) { ringColor = m.isMvd ? '#10b981' : '#38bdf8'; status = m.isMvd ? 'MVD Secured!' : 'Day Complete!'; }
+        else if (m.rawPct >= 65) { ringColor = '#10b981'; status = 'Strong Momentum'; }
+        else if (m.anyActivity) { ringColor = '#f59e0b'; status = m.rawPct >= 30 ? 'Building Altitude' : 'Wheels Up'; }
+
+        // Separate Prayer Strip items (only when not in Edit Mode so user can still edit/reorder prayers in Edit Mode)
+        const prayerItems = m.allItems.filter(i => i.isPrayer);
+        const showPrayerStrip = prayerItems.length > 0 && !state.editMode && (state.filterPillar === 'all' || state.filterPillar === 'deen');
+        const prayersDone = prayerItems.filter(i => isItemComplete(i, log)).length;
+        const allPrayersDone = prayerItems.length > 0 && prayersDone === prayerItems.length;
+
+        const nonStripItems = m.allItems.filter(i => !(showPrayerStrip && i.isPrayer));
+        const visible = nonStripItems.filter(i => state.filterPillar === 'all' || i.pillar === state.filterPillar);
+
+        let listHtml = '';
+        if (m.isMvd) {
+          const mvdGroup = sortBySinkDone(visible.filter(i => i.mvd), log);
+          const bonusGroup = sortBySinkDone(visible.filter(i => !i.mvd), log);
+          listHtml += `
+            <div class="section-head">
+              <div class="section-title" style="color:#fcd34d">★ Minimum Viable Day (${m.mvdDoneCount}/${m.mvdCount})</div>
+              <span style="font-size:11px;color:#94a3b8">100% = just these</span>
+            </div>
+            <div class="task-list">
+              ${mvdGroup.length ? mvdGroup.map(i => renderTaskCard(i, log)).join('') : '<div class="card" style="font-size:12px;color:#94a3b8;text-align:center">All MVD items are in the prayer strip above, or tap Edit List → ★ to star more.</div>'}
+            </div>
+          `;
+          if (bonusGroup.length) {
+            listHtml += `
+              <details style="margin-top:4px">
+                <summary class="card" style="padding:11px 14px;border-radius:14px;font-size:12px;font-weight:700;color:#cbd5e1;display:flex;justify-content:space-between;align-items:center">
+                  <span>Optional Bonus Items (${bonusGroup.filter(i => isItemComplete(i, log)).length}/${bonusGroup.length})</span>
+                  <span>▾</span>
+                </summary>
+                <div class="task-list" style="margin-top:8px">
+                  ${bonusGroup.map(i => renderTaskCard(i, log)).join('')}
+                </div>
+              </details>
+            `;
+          }
+        } else if (state.settings.viewMode === 'flow') {
+          PHASES.forEach(ph => {
+            const phItems = sortBySinkDone(visible.filter(i => (i.phase || 'day') === ph.id), log);
+            if (!phItems.length) return;
+            const phDone = phItems.filter(i => isItemComplete(i, log)).length;
+            listHtml += `
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <div class="section-head">
+                  <div class="section-title"><span class="dot" style="background:${ph.color}"></span>${ph.name}</div>
+                  <span style="font-size:11px;font-weight:700;color:#94a3b8">${phDone}/${phItems.length}</span>
+                </div>
+                <div class="task-list">${phItems.map(i => renderTaskCard(i, log)).join('')}</div>
+              </div>
+            `;
+          });
+        } else {
+          const activePillars = state.filterPillar === 'all' ? PILLARS : PILLARS.filter(p => p.id === state.filterPillar);
+          activePillars.forEach(p => {
+            const pItems = sortBySinkDone(visible.filter(i => i.pillar === p.id), log);
+            if (!pItems.length) return;
+            const pDone = pItems.filter(i => isItemComplete(i, log)).length;
+            listHtml += `
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <div class="section-head">
+                  <div class="section-title"><span class="dot" style="background:${p.color}"></span>${p.name}</div>
+                  <span style="font-size:11px;font-weight:700;color:#94a3b8">${pDone}/${pItems.length}</span>
+                </div>
+                <div class="task-list">${pItems.map(i => renderTaskCard(i, log)).join('')}</div>
+              </div>
+            `;
+          });
+        }
+
+        return `
+          ${carryBannerHtml}
+
+          <!-- Cockpit Gauge Card -->
+          <section class="card">
+            <div class="cockpit-row">
+              <div class="ring-wrap">
+                <svg viewBox="0 0 112 112">
+                  <circle cx="56" cy="56" r="${r}" fill="none" stroke="rgba(148,163,184,0.14)" stroke-width="10" />
+                  <circle cx="56" cy="56" r="${r}" fill="none" stroke="${ringColor}" stroke-width="10" stroke-linecap="round"
+                    stroke-dasharray="${circ}" stroke-dashoffset="${offset}" class="ring-arc" />
+                </svg>
+                <div class="ring-center">
+                  <span class="ring-pct">${m.rawPct}%</span>
+                  <span class="ring-sub">${m.isMvd ? 'MVD Score' : 'Fulfilled'}</span>
+                </div>
+              </div>
+              <div class="pillar-col">
+                <div class="status-row">
+                  <span class="status-title">${status}</span>
+                  <span class="status-count">${m.completedCount}/${m.totalCount}</span>
+                </div>
+                ${m.pillarStats.filter(p => p.hasAny).map(p => `
+                  <div class="mini-bar-row">
+                    <span class="mini-label">${p.short}</span>
+                    <div class="mini-track"><div class="mini-fill" style="width:${p.pct}%;background:${p.color}"></div></div>
+                    <span class="mini-num">${p.done}/${p.total}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            <div class="mode-grid">
+              <button id="btnToggleMvd" type="button" class="mode-btn ${log.isMvdMode ? 'mvd-on' : ''}">
+                ${ICONS.battery}<span>${log.isMvdMode ? 'Low-Energy: ON' : 'Low-Energy Mode'}</span>
+              </button>
+              <button id="btnToggleGym" type="button" class="mode-btn ${log.isGymDay ? 'gym-on' : ''}">
+                ${log.isGymDay ? ICONS.dumbbell : ICONS.coffee}<span>${log.isGymDay ? 'Gym Day' : 'Rest Day'}</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Compact 1-Row 5-Prayer Strip -->
+          ${showPrayerStrip ? `
+            <section class="prayer-card ${allPrayersDone ? 'all-done' : ''}">
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <span style="font-size:11px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#fcd34d">5 Daily Prayers</span>
+                <span style="font-size:11px;font-weight:700;color:${allPrayersDone ? '#fde68a' : '#94a3b8'}">${prayersDone}/${prayerItems.length} ${allPrayersDone ? '✓' : ''}</span>
+              </div>
+              <div class="prayer-grid">
+                ${prayerItems.map(p => {
+                  const done = isItemComplete(p, log);
+                  return `
+                    <button data-toggle-item="${p.id}" type="button" class="prayer-pill ${done ? 'done' : ''}">
+                      <span>${escapeHtml(p.shortLabel || p.title.split(' ')[0])}</span>
+                      <span style="height:12px;display:flex;align-items:center">${done ? ICONS.checkSm : '·'}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </section>
+          ` : ''}
+
+          <!-- Today's #1 Main Win Pin -->
+          <div class="main-win-card ${log.mainWinDone ? 'done' : ''}">
+            <button id="btnToggleMainWin" type="button" class="check-box ${log.mainWinDone ? 'checked' : ''}" style="width:24px;height:24px;border-radius:8px" aria-label="Complete main win">
+              ${log.mainWinDone ? ICONS.checkSm : ''}
+            </button>
+            <input id="inputMainWin" class="main-win-input" type="text" value="${escapeHtml(log.mainWinText || '')}" placeholder="Today's #1 Main Win (optional +15 pts)..." />
+          </div>
+
+          <!-- Optional Focus Sprint Timer -->
+          ${timerState.open ? `
+            <div class="timer-bar">
+              <div style="display:flex;align-items:center;gap:10px">
+                <span id="timerDigits" class="timer-digits">${formatMMSS(timerState.remainSec)}</span>
+                <div style="display:flex;gap:4px">
+                  <button data-timer-min="5" type="button" class="chip-btn" style="padding:4px 7px">5m</button>
+                  <button data-timer-min="15" type="button" class="chip-btn" style="padding:4px 7px">15m</button>
+                  <button data-timer-min="25" type="button" class="chip-btn" style="padding:4px 7px">25m</button>
+                </div>
+              </div>
+              <div style="display:flex;gap:6px">
+                <button id="btnTimerToggle" type="button" style="padding:6px 12px;border-radius:9px;background:#10b981;color:#022c22;font-size:11px;font-weight:800">${timerState.running ? 'Pause' : 'Start'}</button>
+                <button id="btnTimerClose" type="button" class="chip-btn" style="padding:6px 8px">✕</button>
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- 3-Second Inline Quick-Add Bar -->
+          <form id="quickAddOneOffForm" class="quick-add-form">
+            <input id="inputQuickOneOff" class="quick-add-input" type="text" placeholder="Quick add a task for today..." />
+            <button type="submit" class="quick-add-btn" aria-label="Quick add">${ICONS.plus}<span>Add</span></button>
+          </form>
+
+          <!-- View & Control Toolbar -->
+          <div class="toolbar-row">
+            <div class="seg-wrap">
+              <button data-view-mode="pillar" type="button" class="seg-btn ${state.settings.viewMode === 'pillar' ? 'active' : ''}">By Pillar</button>
+              <button data-view-mode="flow" type="button" class="seg-btn ${state.settings.viewMode === 'flow' ? 'active' : ''}">By Flow</button>
+            </div>
+            <div style="display:flex;gap:5px">
+              <button id="btnOpenTimer" type="button" class="chip-btn ${timerState.open ? 'sky-on' : ''}" title="Focus sprint timer">${ICONS.timer}<span>Timer</span></button>
+              <button id="btnQuickAdd" type="button" class="chip-btn" title="Add recurring habit">${ICONS.plus}<span>Habit</span></button>
+              <button id="btnToggleEditMode" type="button" class="chip-btn ${state.editMode ? 'on' : ''}">${state.editMode ? ICONS.checkSm : ICONS.pencil}<span>${state.editMode ? 'Done' : 'Edit'}</span></button>
+            </div>
+          </div>
+
+          <!-- Pillar Filter Pills -->
+          ${state.settings.viewMode === 'pillar' ? `
+            <div class="pills-row">
+              <button data-filter="all" type="button" class="pill ${state.filterPillar === 'all' ? 'active' : ''}">All</button>
+              ${PILLARS.map(p => `<button data-filter="${p.id}" type="button" class="pill ${state.filterPillar === p.id ? 'active' : ''}">${p.short}</button>`).join('')}
+            </div>
+          ` : ''}
+
+          ${state.editMode ? '<div class="edit-banner">Tap ★ for MVD, ↑↓ to reorder, pencil to edit/make counter, or trash to remove.</div>' : ''}
+
+          ${listHtml || '<div class="card" style="text-align:center;font-size:12px;color:#94a3b8">No items here yet. Use the quick-add bar above.</div>'}
+
+          <!-- End-of-Day Vibe Check-In -->
+          <section class="card" style="padding:13px 14px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="font-size:12px;font-weight:800;color:#cbd5e1">How did today actually feel?</span>
+              ${log.vibe ? `<span style="font-size:11px;color:#94a3b8">Logged</span>` : ''}
+            </div>
+            <div class="vibe-grid">
+              <button data-set-vibe="great" type="button" class="vibe-btn ${log.vibe === 'great' ? 'v-great' : ''}">⚡ Energized</button>
+              <button data-set-vibe="solid" type="button" class="vibe-btn ${log.vibe === 'solid' ? 'v-solid' : ''}">✓ Solid</button>
+              <button data-set-vibe="rough" type="button" class="vibe-btn ${log.vibe === 'rough' ? 'v-rough' : ''}">☁ Rough</button>
+            </div>
+            <input id="inputVibeNote" class="input" style="margin-top:8px;padding:8px 11px;font-size:12px" type="text" value="${escapeHtml(log.vibeNote || '')}" placeholder="Best moment or 1-line note from today (optional)..." />
+          </section>
+        `;
+      }
+
+      function renderWeeklyView() {
+        const weekStart = getWeekStartKey(state.selectedDateKey);
+        const weekEnd = addDaysToKey(weekStart, 6);
+        const weekLog = ensureWeekLog(weekStart);
+
+        const weekDays = SAT_WEEK_DAYS.map((d, idx) => {
+          const key = addDaysToKey(weekStart, idx);
+          const m = computeDayMetrics(key);
+          return { ...d, key, pct: m.cappedPct, hasAct: m.anyActivity, isSel: key === state.selectedDateKey, isToday: key === getTodayKey() };
+        });
+
+        // Smart Category-Based Auto-Tracking (works even if user renames/deletes starter items!)
+        let gymCount = 0, studyCount = 0;
+        weekDays.forEach(wd => {
+          const log = state.dayLogs[wd.key];
+          if (!log) return;
+          const items = getItemsForDay(wd.key);
+          const didGym = items.some(it => isItemComplete(it, log) && (it.schedule === 'gym' || /gym|workout|push|pull|legs/i.test(it.title)));
+          const didStudy = items.some(it => isItemComplete(it, log) && it.pillar === 'career');
+          if (didGym) gymCount++;
+          if (didStudy) studyCount++;
+        });
+
+        const active = weekDays.filter(d => d.hasAct);
+        const avg = active.length ? Math.round(active.reduce((s, d) => s + d.pct, 0) / active.length) : 0;
+
+        return `
+          <section class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div>
+                <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#38bdf8">Saturday → Friday</div>
+                <div style="font-size:15px;font-weight:800;margin-top:2px">${formatReadableDate(weekStart)} – ${formatReadableDate(weekEnd)}</div>
+              </div>
+              <div style="text-align:right">
+                <div style="font-size:20px;font-weight:800">${avg}%</div>
+                <div style="font-size:10px;color:#94a3b8">Avg Active Day</div>
+              </div>
+            </div>
+            <div class="week-grid">
+              ${weekDays.map(d => {
+                const col = d.pct >= 80 ? '#10b981' : d.pct >= 40 ? '#f59e0b' : d.pct > 0 ? '#38bdf8' : '#1e293b';
+                return `
+                  <button data-jump-day="${d.key}" type="button" class="day-col ${d.isSel ? 'selected' : d.isToday ? 'today' : ''}">
+                    <span style="font-size:10px;font-weight:700;color:${d.isToday ? '#7dd3fc' : '#94a3b8'}">${d.short}</span>
+                    <div class="bar-well"><div class="bar-col" style="height:${Math.max(d.pct, d.hasAct ? 14 : 0)}%;background:${col}"></div></div>
+                    <span style="font-size:10px;font-weight:700;color:${d.pct >= 80 ? '#6ee7b7' : '#94a3b8'}">${d.hasAct ? d.pct + '%' : '·'}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            <p style="margin:10px 0 0;font-size:11px;color:#94a3b8;text-align:center">Tap any day above to view or check off items for that day.</p>
+          </section>
+
+          <div class="section-head">
+            <span class="section-title">Weekly Priorities</span>
+            <button id="btnOpenWeeklyReset" type="button" style="display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#38bdf8">${ICONS.reset}<span>Weekly Reset</span></button>
+          </div>
+
+          <form id="addWeeklyGoalForm" style="display:flex;gap:8px">
+            <input id="inputWeeklyGoal" class="input" type="text" placeholder="Add a weekly goal or task..." />
+            <button type="submit" class="btn-primary" style="flex:0 0 auto;padding:10px 16px">Add</button>
+          </form>
+
+          <div class="task-list">
+            ${weekLog.goals.map(g => {
+              const val = g.autoTrack === 'gym' ? gymCount : g.autoTrack === 'study' ? studyCount : g.progress;
+              const done = g.done || (g.target > 1 && val >= g.target);
+              const p = getPillarById(g.pillar || 'life');
+              return `
+                <div class="task-card ${done ? 'done' : ''}">
+                  <button data-toggle-wgoal="${g.id}" type="button" class="check-box ${done ? 'checked' : ''}">${done ? ICONS.check : ''}</button>
+                  <div class="task-body">
+                    <div class="task-name">${escapeHtml(g.title)}</div>
+                    <div style="display:flex;align-items:center;gap:6px;margin-top:4px">
+                      <span class="dot" style="background:${p.color};width:7px;height:7px"></span>
+                      <span style="font-size:11px;color:${g.target > 1 ? '#7dd3fc' : '#94a3b8'};font-weight:600">
+                        ${g.target > 1 ? Math.min(val, g.target) + ' / ' + g.target + (g.autoTrack ? ' (auto-tracked)' : '') : p.short}
+                      </span>
+                    </div>
+                  </div>
+                  <button data-delete-wgoal="${g.id}" type="button" class="mini-icon-btn danger">${ICONS.trash}</button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <section class="card">
+            <label class="label" for="weeklyReflectionInput">Quick Weekly Note (Optional)</label>
+            <textarea id="weeklyReflectionInput" class="textarea" rows="2" placeholder="What went well? What needs adjusting next Saturday?">${escapeHtml(weekLog.reflection || '')}</textarea>
+          </section>
+        `;
+      }
+
+      function renderMomentumView() {
+        const todayKey = getTodayKey();
+        const days = [];
+        for (let i = 29; i >= 0; i--) {
+          const key = addDaysToKey(todayKey, -i);
+          const m = computeDayMetrics(key);
+          const log = state.dayLogs[key];
+          days.push({
+            key, dayNum: parseDateKey(key).getDate(), pct: m.cappedPct, anyAct: m.anyActivity,
+            isMvd: log ? Boolean(log.isMvdMode) : false,
+            vibe: log ? log.vibe : null,
+            isToday: key === todayKey
+          });
+        }
+        const active = days.filter(d => d.anyAct);
+        const green = days.filter(d => d.pct >= 70).length;
+        const mvdSaves = days.filter(d => d.isMvd && d.pct >= 80).length;
+        const avg30 = active.length ? Math.round(active.reduce((s, d) => s + d.pct, 0) / active.length) : 0;
+
+        const vibeCounts = { great: 0, solid: 0, rough: 0 };
+        days.forEach(d => { if (d.vibe && vibeCounts[d.vibe] !== undefined) vibeCounts[d.vibe]++; });
+
+        return `
+          <section class="card">
+            <h2 style="margin:0;font-size:16px;font-weight:800">30-Day Momentum Mosaic</h2>
+            <p style="margin:4px 0 14px;font-size:12px;color:#94a3b8">No fragile streaks. Missing a day never resets your progress—just keep lighting up tiles.</p>
+            <div class="stat-3">
+              <div class="stat-box"><div class="stat-val" style="color:#10b981">${active.length}</div><div class="stat-lbl">Active Days</div></div>
+              <div class="stat-box"><div class="stat-val" style="color:#38bdf8">${avg30}%</div><div class="stat-lbl">Avg Score</div></div>
+              <div class="stat-box"><div class="stat-val" style="color:#fcd34d">${green}</div><div class="stat-lbl">Fulfilled 70%+</div></div>
+            </div>
+            <div class="heat-grid">
+              ${days.map(d => {
+                const lvl = d.pct >= 90 ? 'l4' : d.pct >= 65 ? 'l3' : d.pct >= 30 ? 'l2' : d.anyAct ? 'l1' : '';
+                const vCol = d.vibe === 'great' ? '#34d399' : d.vibe === 'solid' ? '#38bdf8' : d.vibe === 'rough' ? '#fb7185' : '';
+                return `
+                  <button data-jump-day="${d.key}" type="button" class="heat-tile ${lvl} ${d.isToday ? 'is-today' : ''}">
+                    ${vCol ? `<span class="vibe-dot" style="background:${vCol}"></span>` : ''}
+                    <span>${d.dayNum}</span>
+                    ${d.anyAct ? `<span style="font-size:9px;margin-top:2px;opacity:0.9">${d.pct}%</span>` : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            <p style="margin:10px 0 0;font-size:11px;color:#94a3b8;text-align:center">Tap any tile to open that day. Corner dots show your logged Day Vibe.</p>
+          </section>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <section class="card" style="padding:13px">
+              <div style="font-size:12px;font-weight:800;color:#fcd34d">Low-Energy Saves</div>
+              <div style="font-size:24px;font-weight:800;color:#fcd34d;margin-top:4px">${mvdSaves}</div>
+              <div style="font-size:10px;color:#94a3b8;margin-top:2px">Days protected with MVD</div>
+            </section>
+            <section class="card" style="padding:13px">
+              <div style="font-size:12px;font-weight:800;color:#cbd5e1">30-Day Vibes</div>
+              <div style="font-size:12px;font-weight:700;margin-top:6px;display:flex;flex-direction:column;gap:3px">
+                <span style="color:#6ee7b7">⚡ Energized: ${vibeCounts.great}</span>
+                <span style="color:#7dd3fc">✓ Solid: ${vibeCounts.solid}</span>
+                <span style="color:#fda4af">☁ Rough: ${vibeCounts.rough}</span>
+              </div>
+            </section>
+          </div>
+        `;
+      }
+
+      function renderSettingsView() {
+        const hours = Array.from({ length: 12 }, (_, i) => i);
+        return `
+          <section class="card" style="display:flex;flex-direction:column;gap:10px">
+            <h2 style="margin:0;font-size:14px;font-weight:800">Real Day Boundary (Sleep-Friendly)</h2>
+            <p style="margin:0;font-size:12px;color:#94a3b8;line-height:1.45">Your day won't reset at midnight while you're still awake. Change anytime your sleep shifts.</p>
+            <select id="selectResetHour" class="select">
+              ${hours.map(h => `<option value="${h}" ${state.settings.dayResetHour === h ? 'selected' : ''}>Reset day at ${formatHourLabel(h)}</option>`).join('')}
+            </select>
+            <div style="font-size:11px;color:#7dd3fc">Current active day: <strong>${formatReadableDate(getTodayKey())}</strong></div>
+          </section>
+
+          <section class="card" style="display:flex;flex-direction:column;gap:10px">
+            <h2 style="margin:0;font-size:14px;font-weight:800">Default Gym Days (Auto-Set)</h2>
+            <p style="margin:0;font-size:12px;color:#94a3b8">Still 1-tap switchable any day on the Today screen.</p>
+            <div class="day-btn-grid">
+              ${SAT_WEEK_DAYS.map(d => `<button data-toggle-default-gym="${d.jsDay}" type="button" class="day-pill ${state.settings.defaultGymDays.includes(d.jsDay) ? 'on' : ''}">${d.short}</button>`).join('')}
+            </div>
+          </section>
+
+          <section class="card" style="display:flex;flex-direction:column;gap:10px">
+            <h2 style="margin:0;font-size:14px;font-weight:800">Experience Preferences</h2>
+            <label style="display:flex;align-items:center;justify-content:space-between;font-size:13px;cursor:pointer">
+              <span>Auto-sink completed items to bottom</span>
+              <input id="toggleSinkDone" type="checkbox" ${state.settings.sinkDone ? 'checked' : ''} style="width:19px;height:19px;accent-color:#38bdf8" />
+            </label>
+            <label style="display:flex;align-items:center;justify-content:space-between;font-size:13px;cursor:pointer">
+              <span>Subtle completion sound chime</span>
+              <input id="toggleSoundOn" type="checkbox" ${state.settings.soundOn ? 'checked' : ''} style="width:19px;height:19px;accent-color:#38bdf8" />
+            </label>
+          </section>
+
+          <section class="card" style="display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <h2 style="margin:0;font-size:14px;font-weight:800">Master List & MVD (${state.items.length})</h2>
+              <button id="btnAddFromSetup" type="button" style="font-size:12px;font-weight:800;color:#38bdf8">+ Add</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px;max-height:300px;overflow-y:auto">
+              ${state.items.map(item => {
+                const p = getPillarById(item.pillar);
+                return `
+                  <div style="display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:12px;background:#0b1120;border:1px solid rgba(148,163,184,0.12)">
+                    <span class="dot" style="background:${p.color}"></span>
+                    <button data-edit-item="${item.id}" type="button" style="flex:1;text-align:left;min-width:0">
+                      <div style="font-size:12px;font-weight:700;color:#f1f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(item.title)}</div>
+                      <div style="font-size:10px;color:#94a3b8">${item.type === 'counter' ? 'Counter' : 'Check'} • ${item.schedule === 'daily' ? 'Every day' : item.schedule === 'gym' ? 'Gym days' : item.schedule === 'rest' ? 'Rest days' : 'Custom'} • ${item.weight} pts</div>
+                    </button>
+                    <button data-star-item="${item.id}" type="button" class="mini-icon-btn ${item.mvd ? 'star-on' : ''}">${item.mvd ? ICONS.starFill : ICONS.star}</button>
+                    <button data-delete-item="${item.id}" type="button" class="mini-icon-btn danger">${ICONS.trash}</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </section>
+
+          <section class="card" style="display:flex;flex-direction:column;gap:10px">
+            <h2 style="margin:0;font-size:14px;font-weight:800">iCloud File Backup & Data Control</h2>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <button id="btnDownloadBackupFile" type="button" class="btn-primary" style="padding:10px 10px;font-size:12px">Download Backup</button>
+              <button id="btnUploadBackupFile" type="button" class="btn-secondary">Restore from File</button>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <button id="btnExportBackup" type="button" class="btn-secondary">Copy Backup JSON</button>
+              <button id="btnToggleImportBox" type="button" class="btn-secondary">Paste Backup</button>
+            </div>
+            <div id="importBox" class="hidden" style="display:flex;flex-direction:column;gap:8px">
+              <textarea id="importJsonText" class="textarea" rows="3" placeholder="Paste saved backup JSON here..."></textarea>
+              <button id="btnApplyImport" type="button" class="btn-primary">Apply Backup</button>
+            </div>
+            <button id="btnFactoryReset" type="button" style="padding:10px;border-radius:12px;background:rgba(244,63,94,0.12);border:1px solid rgba(244,63,94,0.3);color:#fda4af;font-size:12px;font-weight:700">Reset to Starter Pack</button>
+          </section>
+        `;
+      }
+
+      function renderSpecificDaysButtons() {
+        const c = document.getElementById('specificDaysButtons');
+        c.innerHTML = SAT_WEEK_DAYS.map(d => `<button type="button" data-modal-day="${d.jsDay}" class="day-pill ${modalSelectedDays.includes(d.jsDay) ? 'sky-on' : ''}">${d.short}</button>`).join('');
+        c.querySelectorAll('[data-modal-day]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const v = Number(btn.dataset.modalDay);
+            modalSelectedDays = modalSelectedDays.includes(v) ? modalSelectedDays.filter(x => x !== v) : modalSelectedDays.concat(v);
+            renderSpecificDaysButtons();
+          });
+        });
+      }
+
+      function openItemModal(itemId) {
+        document.getElementById('inputItemPillar').innerHTML = PILLARS.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+        const log = ensureDayLog(state.selectedDateKey);
+        const ex = itemId ? (state.items.find(i => i.id === itemId) || (log.oneOffs || []).find(i => i.id === itemId)) : null;
+        const del = document.getElementById('btnDeleteModalItem');
+        if (ex) {
+          document.getElementById('itemModalTitle').textContent = 'Edit Item';
+          document.getElementById('editItemId').value = ex.id;
+          document.getElementById('inputItemTitle').value = ex.title;
+          document.getElementById('inputItemNote').value = ex.note || '';
+          document.getElementById('inputItemPillar').value = ex.pillar || 'life';
+          document.getElementById('inputItemPhase').value = ex.phase || 'day';
+          document.getElementById('inputItemType').value = ex.type || 'check';
+          document.getElementById('inputCounterTarget').value = String(ex.target || 100);
+          document.getElementById('inputCounterStep').value = String(ex.step || 25);
+          document.getElementById('inputCounterUnit').value = ex.unit || '';
+          document.getElementById('inputItemWeight').value = String(ex.weight || 10);
+          document.getElementById('inputItemSchedule').value = ex.schedule || 'daily';
+          document.getElementById('inputItemMvd').checked = Boolean(ex.mvd);
+          modalSelectedDays = Array.isArray(ex.days) && ex.days.length ? ex.days.slice() : [6, 1, 3];
+          del.classList.remove('hidden');
+        } else {
+          document.getElementById('itemModalTitle').textContent = 'Add Recurring Habit / Task';
+          document.getElementById('editItemId').value = '';
+          document.getElementById('inputItemTitle').value = '';
+          document.getElementById('inputItemNote').value = '';
+          document.getElementById('inputItemPillar').value = state.filterPillar !== 'all' ? state.filterPillar : 'life';
+          document.getElementById('inputItemPhase').value = 'day';
+          document.getElementById('inputItemType').value = 'check';
+          document.getElementById('inputCounterTarget').value = '100';
+          document.getElementById('inputCounterStep').value = '25';
+          document.getElementById('inputCounterUnit').value = '';
+          document.getElementById('inputItemWeight').value = '10';
+          document.getElementById('inputItemSchedule').value = 'daily';
+          document.getElementById('inputItemMvd').checked = false;
+          modalSelectedDays = [6, 1, 3];
+          del.classList.add('hidden');
+        }
+        document.getElementById('counterFieldsWrap').classList.toggle('hidden', document.getElementById('inputItemType').value !== 'counter');
+        document.getElementById('specificDaysWrap').classList.toggle('hidden', document.getElementById('inputItemSchedule').value !== 'days');
+        renderSpecificDaysButtons();
+        document.getElementById('itemModal').classList.remove('hidden');
+      }
+
+      function closeItemModal() { document.getElementById('itemModal').classList.add('hidden'); }
+
+      function openWeeklyResetModal() {
+        const ws = getWeekStartKey(state.selectedDateKey);
+        const nextWs = addDaysToKey(ws, 7);
+        const unfinished = ensureWeekLog(ws).goals.filter(g => !g.done && !g.autoTrack);
+        document.getElementById('resetModalBody').innerHTML = `
+          <p style="margin:0;font-size:13px;color:#cbd5e1;line-height:1.45">Start the new week (<strong>${formatReadableDate(nextWs)}</strong>). Select any unfinished goals to roll over:</p>
+          ${unfinished.length ? unfinished.map(g => `
+            <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:#0b1120;border:1px solid #334155;cursor:pointer">
+              <input type="checkbox" class="rollover-check" value="${g.id}" checked style="width:18px;height:18px;accent-color:#38bdf8" />
+              <span style="font-size:13px">${escapeHtml(g.title)}</span>
+            </label>
+          `).join('') : '<div style="padding:12px;border-radius:12px;background:rgba(16,185,129,0.12);color:#a7f3d0;font-size:12px">All custom weekly goals are complete! Clean slate ready.</div>'}
+          <button id="btnConfirmWeeklyReset" type="button" class="btn-primary">Launch Next Week (Sat → Fri)</button>
+        `;
+        document.getElementById('btnConfirmWeeklyReset').addEventListener('click', () => {
+          const ids = Array.from(document.querySelectorAll('.rollover-check:checked')).map(el => el.value);
+          const rolled = unfinished.filter(g => ids.includes(g.id)).map(g => ({ ...g, id: 'wg_r_' + Date.now() + Math.random().toString(36).slice(2, 5), done: false, progress: 0 }));
+          const nextLog = ensureWeekLog(nextWs);
+          const titles = new Set(nextLog.goals.map(g => g.title));
+          rolled.forEach(r => { if (!titles.has(r.title)) nextLog.goals.push(r); });
+          state.selectedDateKey = nextWs;
+          saveState();
+          document.getElementById('resetModal').classList.add('hidden');
+          render();
+          showToast('Started week of ' + formatReadableDate(nextWs));
+        });
+        document.getElementById('resetModal').classList.remove('hidden');
+      }
+
+      function checkCelebration(dk, beforePct) {
+        const after = computeDayMetrics(dk);
+        if (beforePct < 100 && after.rawPct >= 100 && lastCelebratedKey !== dk) {
+          lastCelebratedKey = dk;
+          fireConfetti();
+          playChime('win');
+          showToast(after.isMvd ? 'Minimum Viable Day locked in!' : '100% Daily Fulfillment achieved!');
+        }
+      }
+
+      function toggleItemCompletion(itemId) {
+        const dk = state.selectedDateKey;
+        const log = ensureDayLog(dk);
+        const before = computeDayMetrics(dk);
+        const item = getItemsForDay(dk).find(i => i.id === itemId);
+        if (item && item.type === 'counter' && item.target > 0) {
+          const cur = Number(log.counters[itemId] || 0);
+          log.counters[itemId] = cur >= item.target ? 0 : item.target;
+          if (log.counters[itemId] >= item.target) playChime('check');
+        } else {
+          const idx = log.completedIds.indexOf(itemId);
+          if (idx >= 0) log.completedIds.splice(idx, 1);
+          else { log.completedIds.push(itemId); playChime('check'); }
+        }
+        saveState(); render();
+        checkCelebration(dk, before.rawPct);
+      }
+
+      function stepItemCounter(itemId, dir) {
+        const dk = state.selectedDateKey;
+        const log = ensureDayLog(dk);
+        const before = computeDayMetrics(dk);
+        const item = getItemsForDay(dk).find(i => i.id === itemId);
+        if (!item) return;
+        const step = Number(item.step) || 1;
+        const cur = Number(log.counters[itemId] || 0);
+        const next = Math.max(0, cur + dir * step);
+        log.counters[itemId] = next;
+        if (dir > 0) playChime('step');
+        saveState(); render();
+        checkCelebration(dk, before.rawPct);
+      }
+
+      function toggleItemMvd(itemId) {
+        const log = ensureDayLog(state.selectedDateKey);
+        const item = state.items.find(i => i.id === itemId) || (log.oneOffs || []).find(i => i.id === itemId);
+        if (!item) return;
+        item.mvd = !item.mvd;
+        saveState(); render();
+        showToast(item.mvd ? 'Added to MVD Core' : 'Removed from MVD Core');
+      }
+
+      function deleteItemWithUndo(itemId) {
+        const log = ensureDayLog(state.selectedDateKey);
+        const rIdx = state.items.findIndex(i => i.id === itemId);
+        if (rIdx >= 0) {
+          const rem = state.items.splice(rIdx, 1)[0];
+          saveState(); render();
+          showToast('Removed "' + rem.title + '"', 'Undo', () => { state.items.splice(rIdx, 0, rem); saveState(); render(); });
+          return;
+        }
+        const oIdx = (log.oneOffs || []).findIndex(i => i.id === itemId);
+        if (oIdx >= 0) {
+          const rem = log.oneOffs.splice(oIdx, 1)[0];
+          saveState(); render();
+          showToast('Removed "' + rem.title + '"', 'Undo', () => { log.oneOffs.splice(oIdx, 0, rem); saveState(); render(); });
+        }
+      }
+
+      function moveItem(itemId, dir) {
+        const idx = state.items.findIndex(i => i.id === itemId);
+        const t = idx + dir;
+        if (idx < 0 || t < 0 || t >= state.items.length) return;
+        const tmp = state.items[idx]; state.items[idx] = state.items[t]; state.items[t] = tmp;
+        saveState(); render();
+      }
+
+      function applyBackupObject(p) {
+        if (!p || !p.items || !p.settings) throw new Error('Invalid');
+        state.settings = { ...buildDefaultState().settings, ...p.settings };
+        state.items = migrateItems(p.items);
+        state.dayLogs = p.dayLogs || {};
+        state.weeklyLogs = p.weeklyLogs || {};
+        saveState(); render();
+        showToast('Backup restored successfully');
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); showToast('Backup JSON copied'); } catch (e) { showToast('Copy failed'); }
+        document.body.removeChild(ta);
+      }
+
+      function render() {
+        renderChrome();
+        const m = document.getElementById('mainContent');
+        if (state.activeTab === 'today') m.innerHTML = renderTodayView();
+        else if (state.activeTab === 'weekly') m.innerHTML = renderWeeklyView();
+        else if (state.activeTab === 'momentum') m.innerHTML = renderMomentumView();
+        else m.innerHTML = renderSettingsView();
+        bindDynamicEvents();
+      }
+
+      function bindDynamicEvents() {
+        const el = id => document.getElementById(id);
+
+        if (el('btnCarryYesterday')) el('btnCarryYesterday').addEventListener('click', () => {
+          const todayKey = getTodayKey();
+          const yKey = addDaysToKey(todayKey, -1);
+          const yLog = state.dayLogs[yKey];
+          const tLog = ensureDayLog(todayKey);
+          if (yLog && Array.isArray(yLog.oneOffs)) {
+            const unfinished = yLog.oneOffs.filter(o => !isItemComplete(o, yLog));
+            const existingTitles = new Set((tLog.oneOffs || []).map(x => x.title));
+            unfinished.forEach(o => {
+              if (!existingTitles.has(o.title)) tLog.oneOffs.push({ ...o, id: 'co_' + Date.now() + Math.random().toString(36).slice(2, 5) });
+            });
+            yLog.oneOffs = yLog.oneOffs.filter(o => isItemComplete(o, yLog));
+            state.dismissedCarryFor = todayKey;
+            saveState(); render();
+            showToast('Moved ' + unfinished.length + ' task(s) to Today');
+          }
+        });
+        if (el('btnDismissCarry')) el('btnDismissCarry').addEventListener('click', () => {
+          state.dismissedCarryFor = getTodayKey(); render();
+        });
+
+        if (el('btnToggleMvd')) el('btnToggleMvd').addEventListener('click', () => {
+          const log = ensureDayLog(state.selectedDateKey);
+          log.isMvdMode = !log.isMvdMode; saveState(); render();
+          showToast(log.isMvdMode ? 'Low-Energy Mode ON' : 'Full Day Mode restored');
+        });
+        if (el('btnToggleGym')) el('btnToggleGym').addEventListener('click', () => {
+          const log = ensureDayLog(state.selectedDateKey);
+          log.isGymDay = !log.isGymDay; saveState(); render();
+          showToast(log.isGymDay ? 'Switched to Gym Day' : 'Switched to Rest Day');
+        });
+
+        // Main Win Pin
+        if (el('btnToggleMainWin')) el('btnToggleMainWin').addEventListener('click', () => {
+          const dk = state.selectedDateKey;
+          const log = ensureDayLog(dk);
+          const before = computeDayMetrics(dk);
+          log.mainWinDone = !log.mainWinDone;
+          if (log.mainWinDone) playChime('check');
+          saveState(); render();
+          checkCelebration(dk, before.rawPct);
+        });
+        if (el('inputMainWin')) el('inputMainWin').addEventListener('input', () => {
+          const log = ensureDayLog(state.selectedDateKey);
+          log.mainWinText = el('inputMainWin').value;
+          saveState();
+        });
+
+        // Inline 3-Second Quick Add
+        if (el('quickAddOneOffForm')) el('quickAddOneOffForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const title = el('inputQuickOneOff').value.trim();
+          if (!title) return;
+          const log = ensureDayLog(state.selectedDateKey);
+          log.oneOffs.unshift({
+            id: 'q_' + Date.now(),
+            title, note: '',
+            pillar: state.filterPillar !== 'all' ? state.filterPillar : 'life',
+            phase: 'day', type: 'check', weight: 10, schedule: 'once', days: [], mvd: false
+          });
+          saveState(); render();
+          showToast('Added for today');
+        });
+
+        // View Mode (Pillar / Flow) & Focus Timer
+        document.querySelectorAll('[data-view-mode]').forEach(b => b.addEventListener('click', () => {
+          state.settings.viewMode = b.dataset.viewMode; saveState(); render();
+        }));
+        if (el('btnOpenTimer')) el('btnOpenTimer').addEventListener('click', () => {
+          timerState.open = !timerState.open;
+          if (!timerState.open) stopTimerInterval();
+          render();
+        });
+        if (el('btnTimerClose')) el('btnTimerClose').addEventListener('click', () => {
+          stopTimerInterval(); timerState.open = false; render();
+        });
+        document.querySelectorAll('[data-timer-min]').forEach(b => b.addEventListener('click', () => {
+          stopTimerInterval();
+          const mins = Number(b.dataset.timerMin);
+          timerState.totalSec = mins * 60; timerState.remainSec = mins * 60;
+          render();
+        }));
+        if (el('btnTimerToggle')) el('btnTimerToggle').addEventListener('click', () => {
+          if (timerState.running) {
+            stopTimerInterval(); render();
+          } else {
+            if (timerState.remainSec <= 0) timerState.remainSec = timerState.totalSec;
+            timerState.running = true;
+            timerState.intervalId = setInterval(() => {
+              timerState.remainSec--;
+              const d = document.getElementById('timerDigits');
+              if (d) d.textContent = formatMMSS(Math.max(0, timerState.remainSec));
+              if (timerState.remainSec <= 0) {
+                stopTimerInterval();
+                playChime('win');
+                fireConfetti();
+                showToast('Focus sprint complete!');
+                render();
+              }
+            }, 1000);
+            render();
+          }
+        });
+
+        if (el('btnQuickAdd')) el('btnQuickAdd').addEventListener('click', () => openItemModal(null));
+        if (el('btnAddFromSetup')) el('btnAddFromSetup').addEventListener('click', () => openItemModal(null));
+        if (el('btnToggleEditMode')) el('btnToggleEditMode').addEventListener('click', () => { state.editMode = !state.editMode; render(); });
+
+        document.querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', () => { state.filterPillar = b.dataset.filter; render(); }));
+        document.querySelectorAll('[data-toggle-item]').forEach(b => b.addEventListener('click', () => toggleItemCompletion(b.dataset.toggleItem)));
+        document.querySelectorAll('[data-step-item]').forEach(b => b.addEventListener('click', () => stepItemCounter(b.dataset.stepItem, Number(b.dataset.stepDir))));
+        document.querySelectorAll('[data-row-tap]').forEach(b => b.addEventListener('click', () => {
+          if (state.editMode) openItemModal(b.dataset.rowTap);
+          else {
+            const item = getItemsForDay(state.selectedDateKey).find(i => i.id === b.dataset.rowTap);
+            if (item && item.type === 'counter') stepItemCounter(item.id, 1);
+            else toggleItemCompletion(b.dataset.rowTap);
+          }
+        }));
+        document.querySelectorAll('[data-star-item]').forEach(b => b.addEventListener('click', () => toggleItemMvd(b.dataset.starItem)));
+        document.querySelectorAll('[data-edit-item]').forEach(b => b.addEventListener('click', () => openItemModal(b.dataset.editItem)));
+        document.querySelectorAll('[data-delete-item]').forEach(b => b.addEventListener('click', () => deleteItemWithUndo(b.dataset.deleteItem)));
+        document.querySelectorAll('[data-move-up]').forEach(b => b.addEventListener('click', () => moveItem(b.dataset.moveUp, -1)));
+        document.querySelectorAll('[data-move-down]').forEach(b => b.addEventListener('click', () => moveItem(b.dataset.moveDown, 1)));
+        document.querySelectorAll('[data-jump-day]').forEach(b => b.addEventListener('click', () => { state.selectedDateKey = b.dataset.jumpDay; state.activeTab = 'today'; render(); }));
+
+        // Vibe Check-In
+        document.querySelectorAll('[data-set-vibe]').forEach(b => b.addEventListener('click', () => {
+          const log = ensureDayLog(state.selectedDateKey);
+          log.vibe = log.vibe === b.dataset.setVibe ? null : b.dataset.setVibe;
+          saveState(); render();
+        }));
+        if (el('inputVibeNote')) el('inputVibeNote').addEventListener('input', () => {
+          ensureDayLog(state.selectedDateKey).vibeNote = el('inputVibeNote').value; saveState();
+        });
+
+        // Weekly bindings
+        if (el('addWeeklyGoalForm')) el('addWeeklyGoalForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const title = el('inputWeeklyGoal').value.trim();
+          if (!title) return;
+          ensureWeekLog(getWeekStartKey(state.selectedDateKey)).goals.unshift({ id: 'wg_' + Date.now(), title, target: 1, progress: 0, done: false, autoTrack: null, pillar: 'life' });
+          saveState(); render(); showToast('Added weekly goal');
+        });
+        document.querySelectorAll('[data-toggle-wgoal]').forEach(b => b.addEventListener('click', () => {
+          const g = ensureWeekLog(getWeekStartKey(state.selectedDateKey)).goals.find(x => x.id === b.dataset.toggleWgoal);
+          if (g) { g.done = !g.done; if (g.done) playChime('check'); saveState(); render(); }
+        }));
+        document.querySelectorAll('[data-delete-wgoal]').forEach(b => b.addEventListener('click', () => {
+          const wl = ensureWeekLog(getWeekStartKey(state.selectedDateKey));
+          const idx = wl.goals.findIndex(x => x.id === b.dataset.deleteWgoal);
+          if (idx < 0) return;
+          const rem = wl.goals.splice(idx, 1)[0]; saveState(); render();
+          showToast('Removed goal', 'Undo', () => { wl.goals.splice(idx, 0, rem); saveState(); render(); });
+        }));
+        if (el('weeklyReflectionInput')) el('weeklyReflectionInput').addEventListener('input', () => {
+          ensureWeekLog(getWeekStartKey(state.selectedDateKey)).reflection = el('weeklyReflectionInput').value; saveState();
+        });
+        if (el('btnOpenWeeklyReset')) el('btnOpenWeeklyReset').addEventListener('click', openWeeklyResetModal);
+
+        // Setup bindings
+        if (el('selectResetHour')) el('selectResetHour').addEventListener('change', () => {
+          state.settings.dayResetHour = Number(el('selectResetHour').value);
+          state.selectedDateKey = getTodayKey(); saveState(); render();
+          showToast('Day resets at ' + formatHourLabel(state.settings.dayResetHour));
+        });
+        document.querySelectorAll('[data-toggle-default-gym]').forEach(b => b.addEventListener('click', () => {
+          const d = Number(b.dataset.toggleDefaultGym);
+          const arr = state.settings.defaultGymDays;
+          state.settings.defaultGymDays = arr.includes(d) ? arr.filter(x => x !== d) : arr.concat(d);
+          saveState(); render();
+        }));
+        if (el('toggleSinkDone')) el('toggleSinkDone').addEventListener('change', () => {
+          state.settings.sinkDone = el('toggleSinkDone').checked; saveState();
+        });
+        if (el('toggleSoundOn')) el('toggleSoundOn').addEventListener('change', () => {
+          state.settings.soundOn = el('toggleSoundOn').checked; saveState();
+          if (state.settings.soundOn) playChime('check');
+        });
+
+        // iCloud File Backup & Copy/Paste Backup
+        if (el('btnDownloadBackupFile')) el('btnDownloadBackupFile').addEventListener('click', () => {
+          const payload = JSON.stringify({ settings: state.settings, items: state.items, dayLogs: state.dayLogs, weeklyLogs: state.weeklyLogs }, null, 2);
+          const blob = new Blob([payload], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'flight-deck-backup-' + getTodayKey() + '.json';
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('Backup file downloaded');
+        });
+        if (el('btnUploadBackupFile')) el('btnUploadBackupFile').addEventListener('click', () => {
+          document.getElementById('fileImportInput').click();
+        });
+        if (el('btnExportBackup')) el('btnExportBackup').addEventListener('click', () => {
+          const payload = JSON.stringify({ settings: state.settings, items: state.items, dayLogs: state.dayLogs, weeklyLogs: state.weeklyLogs }, null, 2);
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(payload).then(() => showToast('Backup JSON copied')).catch(() => fallbackCopy(payload));
+          else fallbackCopy(payload);
+        });
+        if (el('btnToggleImportBox')) el('btnToggleImportBox').addEventListener('click', () => el('importBox').classList.toggle('hidden'));
+        if (el('btnApplyImport')) el('btnApplyImport').addEventListener('click', () => {
+          try { applyBackupObject(JSON.parse(el('importJsonText').value.trim())); }
+          catch (e) { showToast('Invalid JSON format'); }
+        });
+        if (el('btnFactoryReset')) el('btnFactoryReset').addEventListener('click', () => {
+          openConfirm('Reset to Starter Pack?', 'This restores the default habits and clears your logged check-offs on this device.', () => {
+            const def = buildDefaultState();
+            state.settings = def.settings; state.items = def.items; state.dayLogs = {}; state.weeklyLogs = {};
+            state.selectedDateKey = getTodayKey(); saveState(); render(); showToast('Starter pack restored');
+          });
+        });
+      }
+
+      // Static Global Listeners
+      document.getElementById('fileImportInput').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try { applyBackupObject(JSON.parse(String(reader.result || ''))); }
+          catch (err) { showToast('Could not read backup file'); }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => {
+        state.activeTab = b.dataset.tab; state.editMode = false;
+        const m = document.getElementById('mainContent');
+        m.classList.remove('view-enter'); void m.offsetWidth; m.classList.add('view-enter');
+        render();
+      }));
+      document.getElementById('btnDayPrev').addEventListener('click', () => { state.selectedDateKey = addDaysToKey(state.selectedDateKey, -1); render(); });
+      document.getElementById('btnDayNext').addEventListener('click', () => { state.selectedDateKey = addDaysToKey(state.selectedDateKey, 1); render(); });
+      document.getElementById('btnJumpToday').addEventListener('click', () => { state.selectedDateKey = getTodayKey(); state.activeTab = 'today'; render(); });
+      document.getElementById('btnCloseItemModal').addEventListener('click', closeItemModal);
+      document.getElementById('btnCloseResetModal').addEventListener('click', () => document.getElementById('resetModal').classList.add('hidden'));
+      document.getElementById('inputItemSchedule').addEventListener('change', e => document.getElementById('specificDaysWrap').classList.toggle('hidden', e.target.value !== 'days'));
+      document.getElementById('inputItemType').addEventListener('change', e => document.getElementById('counterFieldsWrap').classList.toggle('hidden', e.target.value !== 'counter'));
+
+      document.getElementById('itemForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = document.getElementById('editItemId').value;
+        const title = document.getElementById('inputItemTitle').value.trim();
+        if (!title) return;
+        const note = document.getElementById('inputItemNote').value.trim();
+        const pillar = document.getElementById('inputItemPillar').value;
+        const phase = document.getElementById('inputItemPhase').value;
+        const type = document.getElementById('inputItemType').value;
+        const target = Math.max(1, Number(document.getElementById('inputCounterTarget').value) || 100);
+        const step = Math.max(1, Number(document.getElementById('inputCounterStep').value) || 25);
+        const unit = document.getElementById('inputCounterUnit').value.trim();
+        const weight = Number(document.getElementById('inputItemWeight').value) || 10;
+        const schedule = document.getElementById('inputItemSchedule').value;
+        const mvd = document.getElementById('inputItemMvd').checked;
+        const days = schedule === 'days' ? (modalSelectedDays.length ? modalSelectedDays.slice() : [6]) : [];
+        const isPrayer = pillar === 'deen' && /^(fajr|dhuhr|asr|maghrib|isha)/i.test(title);
+        const shortLabel = isPrayer ? title.split(' ')[0] : '';
+        const log = ensureDayLog(state.selectedDateKey);
+
+        if (id) {
+          const rIdx = state.items.findIndex(i => i.id === id);
+          const oIdx = (log.oneOffs || []).findIndex(i => i.id === id);
+          const upd = { id, title, shortLabel, isPrayer, note, pillar, phase, type, target, step, unit, weight, schedule, days, mvd };
+          if (schedule === 'once') {
+            if (rIdx >= 0) state.items.splice(rIdx, 1);
+            if (oIdx >= 0) log.oneOffs[oIdx] = upd; else log.oneOffs.push(upd);
+          } else {
+            if (oIdx >= 0) log.oneOffs.splice(oIdx, 1);
+            if (rIdx >= 0) state.items[rIdx] = upd; else state.items.push(upd);
+          }
+          showToast('Item updated');
+        } else {
+          const item = { id: 'i_' + Date.now(), title, shortLabel, isPrayer, note, pillar, phase, type, target, step, unit, weight, schedule, days, mvd };
+          if (schedule === 'once') log.oneOffs.push(item); else state.items.push(item);
+          showToast('Item added');
+        }
+        saveState(); closeItemModal(); render();
+      });
+
+      document.getElementById('btnDeleteModalItem').addEventListener('click', () => {
+        const id = document.getElementById('editItemId').value;
+        closeItemModal(); if (id) deleteItemWithUndo(id);
+      });
+      document.getElementById('toastAction').addEventListener('click', () => {
+        if (undoCallback) { const fn = undoCallback; undoCallback = null; fn(); document.getElementById('toast').classList.add('hidden'); }
+      });
+      document.getElementById('btnConfirmCancel').addEventListener('click', closeConfirm);
+      document.getElementById('btnConfirmOk').addEventListener('click', () => { const fn = confirmCallback; closeConfirm(); if (fn) fn(); });
+      ['itemModal', 'resetModal', 'confirmModal'].forEach(mid => {
+        const el = document.getElementById(mid);
+        el.addEventListener('click', e => { if (e.target === el) el.classList.add('hidden'); });
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
